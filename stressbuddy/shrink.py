@@ -50,7 +50,7 @@ def candidates(values, min_len=1):
 
 
 def shrink(sol_bin, brute_bin, values, kind, render,
-           timeout=2.0, min_len=1, on_step=None):
+           timeout=2.0, min_len=1, on_step=None, candidates_fn=None):
     """Shrink `values` while the solution keeps failing with `kind`
     ("wrong_answer", "runtime_error" or "timeout")."""
     cache = {}          # input text -> does it still fail the same way?
@@ -75,7 +75,7 @@ def shrink(sol_bin, brute_bin, values, kind, render,
     progress = True
     while progress:
         progress = False
-        for label, cand in candidates(current, min_len):
+        for label, cand in (candidates_fn or candidates)(current, min_len):
             if still_fails(cand):
                 current = cand
                 steps += 1
@@ -84,3 +84,35 @@ def shrink(sol_bin, brute_bin, values, kind, render,
                     on_step(label, current)
                 break   # restart the scan from the smaller input
     return ShrinkResult(current, render(current), steps, checks)
+
+
+# ---------- Candidate generators for other input types ----------
+
+def relabel(vals):
+    """Replace values by their ranks, so [7, 2, 9] becomes [2, 1, 3].
+    Turns what is left of a permutation after deletions into a permutation."""
+    rank = {v: i + 1 for i, v in enumerate(sorted(vals))}
+    return [rank[v] for v in vals]
+
+
+def perm_candidates(values, min_len=1):
+    """Reductions that keep a permutation of 1..n valid."""
+    for label, cand in chunk_removals(values, min_len):
+        yield label, relabel(cand)
+    # Fewer inversions = closer to 1 2 3 ... n = "simpler".
+    for i in range(len(values) - 1):
+        if values[i] > values[i + 1]:
+            cand = list(values)
+            cand[i], cand[i + 1] = cand[i + 1], cand[i]
+            yield f"swapped positions {i} and {i + 1} ({values[i]} and {values[i + 1]})", cand
+
+
+def string_candidates(values, min_len=1):
+    """`values` is a list of single characters."""
+    yield from chunk_removals(values, min_len)
+    for i, ch in enumerate(values):
+        if ch <= "a":
+            continue
+        for new in dict.fromkeys(["a", chr(ord(ch) - 1)]):   # no duplicates
+            if new != ch:
+                yield f"changed character at position {i}: {ch} -> {new}", values[:i] + [new] + values[i + 1:]

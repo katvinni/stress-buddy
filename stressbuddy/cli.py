@@ -63,14 +63,14 @@ def main(argv=None):
           f"(seed {f.seed}), found in {secs:.1f}s")
 
     if not args.no_shrink:
-        parse, render = FORMATS[args.gen]
+        parse, render, cands = FORMATS[args.gen]
         values = parse(f.input_text)
         print(f"\nShrinking the failing input ({len(values)} elements)...")
         on_step = None if args.quiet else (
             lambda label, vals: print(f"  - {label}  [{len(vals)} elements left]"))
         t0 = time.perf_counter()
         r = shrink(sol.binary, brute.binary, values, v.kind, render,
-                   args.timeout, on_step=on_step)
+                   args.timeout, on_step=on_step, candidates_fn=cands)
         print(f"Shrunk {len(values)} -> {len(r.values)} elements "
               f"in {r.steps} steps ({r.checks} runs, {time.perf_counter() - t0:.1f}s)")
         text = r.text

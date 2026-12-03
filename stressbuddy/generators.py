@@ -2,32 +2,76 @@
 
 Each generator takes a random.Random and returns the input as text.
 Using a passed-in Random (not the global one) makes tests reproducible.
-"""
 
+FORMATS maps each generator to (parse, render, candidates):
+    parse:      input text -> list of values the shrinker can edit
+    render:     list of values -> valid input text
+    candidates: how to make those values "smaller" while staying valid
+"""
+from .shrink import candidates, perm_candidates, string_candidates
+
+
+# ---------- array: n, then n integers ----------
 
 def render_array(values):
-    """List of ints -> input text: n on the first line, then the values."""
     return f"{len(values)}\n{' '.join(map(str, values))}\n"
 
 
 def parse_array(text):
-    """Input text -> list of ints (inverse of render_array)."""
     tokens = text.split()
     n = int(tokens[0])
     return [int(t) for t in tokens[1:1 + n]]
 
 
 def gen_array(rng, max_n=6, lo=-5, hi=5):
-    """n, then n integers. Small on purpose: small failing cases are easy to read."""
+    """Small on purpose: small failing cases are easy to read."""
     n = rng.randint(1, max_n)
     return render_array([rng.randint(lo, hi) for _ in range(n)])
 
 
+# ---------- permutation: n, then a permutation of 1..n ----------
+
+def render_perm(values):
+    return f"{len(values)}\n{' '.join(map(str, values))}\n"
+
+
+def parse_perm(text):
+    return parse_array(text)
+
+
+def gen_perm(rng, max_n=6):
+    n = rng.randint(1, max_n)
+    p = list(range(1, n + 1))
+    rng.shuffle(p)
+    return render_perm(p)
+
+
+# ---------- string: n, then a string of length n ----------
+
+def render_string(values):
+    s = "".join(values)
+    return f"{len(s)}\n{s}\n"
+
+
+def parse_string(text):
+    tokens = text.split()
+    return list(tokens[1]) if len(tokens) > 1 else []
+
+
+def gen_string(rng, max_n=6, alphabet="abc"):
+    """Small alphabet on purpose: repeated letters expose more bugs."""
+    n = rng.randint(1, max_n)
+    return render_string([rng.choice(alphabet) for _ in range(n)])
+
+
 GENERATORS = {
     "array": gen_array,
+    "perm": gen_perm,
+    "string": gen_string,
 }
 
-# For each generator: how to turn its text into shrinkable values and back.
 FORMATS = {
-    "array": (parse_array, render_array),
+    "array": (parse_array, render_array, candidates),
+    "perm": (parse_perm, render_perm, perm_candidates),
+    "string": (parse_string, render_string, string_candidates),
 }
