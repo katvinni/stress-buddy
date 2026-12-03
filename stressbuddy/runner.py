@@ -44,7 +44,7 @@ class RunResult:
     seconds: float           # wall-clock time taken
 
 
-def compile_cpp(source, compiler=None):
+def compile_cpp(source, compiler=None, out_name=None):
     """Compile a .cpp file into WORK_DIR/<name>. Never raises on bad code."""
     source = Path(source)
     if not source.exists():
@@ -55,7 +55,7 @@ def compile_cpp(source, compiler=None):
         return CompileResult(False, None, "No C++ compiler found on PATH.")
 
     WORK_DIR.mkdir(exist_ok=True)
-    binary = WORK_DIR / source.stem
+    binary = WORK_DIR / (out_name or source.stem)
     cmd = [exe, "-std=c++17", "-O2", str(source), "-o", str(binary)]
     proc = subprocess.run(cmd, capture_output=True, text=True)
 
