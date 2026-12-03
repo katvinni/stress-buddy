@@ -3,10 +3,12 @@ Exit codes: 0 = no failure found, 1 = failure found, 2 = tool/usage problem."""
 import argparse
 import sys
 import time
+from functools import partial
 
-from .generators import GENERATORS
+from .generators import FORMATS, GENERATORS
 from .runner import compile_cpp
-from .stress import BruteForceError, find_failure
+from .shrink import shrink
+from .stress import BruteForceError, check_input, find_failure
 
 TITLES = {
     "wrong_answer": "WRONG ANSWER",
@@ -24,6 +26,10 @@ def main(argv=None):
     p.add_argument("-n", "--iterations", type=int, default=1000)
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--timeout", type=float, default=2.0)
+    p.add_argument("--max-n", type=int, default=6,
+                   help="largest array size the generator may produce")
+    p.add_argument("--no-shrink", action="store_true", help="skip shrinking")
+    p.add_argument("--quiet", action="store_true", help="don't print each shrink step")
     args = p.parse_args(argv)
 
     sol = compile_cpp(args.solution, out_name="sol")
@@ -35,9 +41,10 @@ def main(argv=None):
         print("Your brute force failed to compile:\n" + brute.error)
         return 2
 
+    gen = partial(GENERATORS[args.gen], max_n=args.max_n)
     start = time.perf_counter()
     try:
-        f = find_failure(sol.binary, brute.binary, GENERATORS[args.gen],
+        f = find_failure(sol.binary, brute.binary, gen,
                          args.iterations, args.seed, args.timeout,
                          on_progress=lambda k: print(f"  ...{k} tests passed"))
     except BruteForceError as e:
@@ -51,10 +58,26 @@ def main(argv=None):
         return 0
 
     v = f.verdict
+    text = f.input_text
     print(f"{TITLES[v.kind]} on test #{f.iteration + 1} "
           f"(seed {f.seed}), found in {secs:.1f}s")
-    print(f"Reason: {v.detail}\n")
-    print("Input:\n" + f.input_text)
+
+    if not args.no_shrink:
+        parse, render = FORMATS[args.gen]
+        values = parse(f.input_text)
+        print(f"\nShrinking the failing input ({len(values)} elements)...")
+        on_step = None if args.quiet else (
+            lambda label, vals: print(f"  - {label}  [{len(vals)} elements left]"))
+        t0 = time.perf_counter()
+        r = shrink(sol.binary, brute.binary, values, v.kind, render,
+                   args.timeout, on_step=on_step)
+        print(f"Shrunk {len(values)} -> {len(r.values)} elements "
+              f"in {r.steps} steps ({r.checks} runs, {time.perf_counter() - t0:.1f}s)")
+        text = r.text
+        v = check_input(sol.binary, brute.binary, text, args.timeout) or v
+
+    print(f"\nReason: {v.detail}\n")
+    print(("Minimal input:\n" if not args.no_shrink else "Input:\n") + text)
     if v.kind == "wrong_answer":
         print("Your solution printed:\n" + v.sol_out)
         print("Brute force printed:\n" + v.brute_out)
