@@ -8,7 +8,7 @@ FORMATS maps each generator to (parse, render, candidates):
     render:     list of values -> valid input text
     candidates: how to make those values "smaller" while staying valid
 """
-from .shrink import candidates, perm_candidates, string_candidates
+from .shrink import candidates, multi_candidates, perm_candidates, string_candidates
 
 
 # ---------- array: n, then n integers ----------
@@ -75,3 +75,29 @@ FORMATS = {
     "perm": (parse_perm, render_perm, perm_candidates),
     "string": (parse_string, render_string, string_candidates),
 }
+
+
+# ---------- multi-test: t, then t test cases of (n, n integers) ----------
+
+def render_multi(tests):
+    return f"{len(tests)}\n" + "".join(render_array(t) for t in tests)
+
+
+def parse_multi(text):
+    tokens = text.split()
+    t, pos, tests = int(tokens[0]), 1, []
+    for _ in range(t):
+        n = int(tokens[pos])
+        tests.append([int(x) for x in tokens[pos + 1:pos + 1 + n]])
+        pos += 1 + n
+    return tests
+
+
+def gen_multi(rng, max_n=5, max_t=4, lo=-5, hi=5):
+    t = rng.randint(1, max_t)
+    return render_multi([[rng.randint(lo, hi) for _ in range(rng.randint(1, max_n))]
+                         for _ in range(t)])
+
+
+GENERATORS["multi"] = gen_multi
+FORMATS["multi"] = (parse_multi, render_multi, multi_candidates(candidates))

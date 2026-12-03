@@ -7,7 +7,7 @@ from functools import partial
 
 from .generators import FORMATS, GENERATORS
 from .runner import compile_cpp
-from .shrink import shrink
+from .shrink import shrink, size
 from .stress import BruteForceError, check_input, find_failure
 
 TITLES = {
@@ -65,13 +65,13 @@ def main(argv=None):
     if not args.no_shrink:
         parse, render, cands = FORMATS[args.gen]
         values = parse(f.input_text)
-        print(f"\nShrinking the failing input ({len(values)} elements)...")
+        print(f"\nShrinking the failing input ({size(values)} elements)...")
         on_step = None if args.quiet else (
-            lambda label, vals: print(f"  - {label}  [{len(vals)} elements left]"))
+            lambda label, vals: print(f"  - {label}  [{size(vals)} elements left]"))
         t0 = time.perf_counter()
         r = shrink(sol.binary, brute.binary, values, v.kind, render,
                    args.timeout, on_step=on_step, candidates_fn=cands)
-        print(f"Shrunk {len(values)} -> {len(r.values)} elements "
+        print(f"Shrunk {size(values)} -> {size(r.values)} elements "
               f"in {r.steps} steps ({r.checks} runs, {time.perf_counter() - t0:.1f}s)")
         text = r.text
         v = check_input(sol.binary, brute.binary, text, args.timeout) or v

@@ -116,3 +116,23 @@ def string_candidates(values, min_len=1):
         for new in dict.fromkeys(["a", chr(ord(ch) - 1)]):   # no duplicates
             if new != ch:
                 yield f"changed character at position {i}: {ch} -> {new}", values[:i] + [new] + values[i + 1:]
+
+
+# ---------- Multi-test inputs ----------
+
+def multi_candidates(inner):
+    """Build a candidates function for 'a list of test cases', where each test
+    case is itself shrunk with `inner`. Whole test cases go first (biggest cut)."""
+    def fn(tests, min_len=1):
+        for label, cand in chunk_removals(tests, min_len):
+            yield label.replace("element(s)", "test case(s)"), cand
+        for i, t in enumerate(tests):
+            for label, cand in inner(t, 1):
+                yield f"test {i + 1}: {label}", tests[:i] + [cand] + tests[i + 1:]
+    return fn
+
+
+def size(values):
+    """Total number of items, for progress messages. Works for flat lists
+    (arrays, strings) and for lists of test cases."""
+    return sum(len(v) if isinstance(v, list) else 1 for v in values)
