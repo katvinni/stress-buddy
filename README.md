@@ -1,1 +1,1 @@
-# stress-buddy
+# Stress Buddy
