@@ -101,3 +101,25 @@ def gen_multi(rng, max_n=5, max_t=4, lo=-5, hi=5):
 
 GENERATORS["multi"] = gen_multi
 FORMATS["multi"] = (parse_multi, render_multi, multi_candidates(candidates))
+
+
+# ---------- multi-test strings: t, then t strings (one per line) ----------
+
+def render_multistr(tests):
+    return f"{len(tests)}\n" + "".join("".join(t) + "\n" for t in tests)
+
+
+def parse_multistr(text):
+    tokens = text.split()
+    t = int(tokens[0])
+    return [list(s) for s in tokens[1:1 + t]]
+
+
+def gen_multistr(rng, max_n=5, max_t=4, alphabet="abc"):
+    t = rng.randint(1, max_t)
+    return render_multistr([[rng.choice(alphabet) for _ in range(rng.randint(1, max_n))]
+                            for _ in range(t)])
+
+
+GENERATORS["multistr"] = gen_multistr
+FORMATS["multistr"] = (parse_multistr, render_multistr, multi_candidates(string_candidates))
