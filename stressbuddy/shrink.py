@@ -29,28 +29,29 @@ def chunk_removals(values, min_len):
         size //= 2
 
 
-def value_reductions(values):
+def value_reductions(values, target=0):
     """Candidates where one value moves closer to zero: 0, half, one step."""
     for i, v in enumerate(values):
-        if v == 0:
+        if v == target:
             continue
-        half = abs(v) // 2 * (1 if v > 0 else -1)
-        step = v - 1 if v > 0 else v + 1
+        sign = 1 if v > target else -1
+        half = target + (abs(v - target) // 2) * sign
+        step = v - sign
         tried = set()
-        for new in (0, half, step):
+        for new in (target, half, step):
             if new != v and new not in tried:
                 tried.add(new)
                 yield f"changed value at position {i}: {v} -> {new}", values[:i] + [new] + values[i + 1:]
 
 
-def candidates(values, min_len=1):
+def candidates(values, min_len=1, target=0):
     """All one-step reductions of `values`, in the order we try them."""
     yield from chunk_removals(values, min_len)
-    yield from value_reductions(values)
+    yield from value_reductions(values, target)
 
 
 def shrink(sol_bin, brute_bin, values, kind, render,
-           timeout=2.0, min_len=1, on_step=None, candidates_fn=None):
+           timeout=2.0, min_len=1, on_step=None, candidates_fn=None, target=0):
     """Shrink `values` while the solution keeps failing with `kind`
     ("wrong_answer", "runtime_error" or "timeout")."""
     cache = {}          # input text -> does it still fail the same way?
@@ -75,7 +76,7 @@ def shrink(sol_bin, brute_bin, values, kind, render,
     progress = True
     while progress:
         progress = False
-        for label, cand in (candidates_fn or candidates)(current, min_len):
+        for label, cand in (candidates_fn or candidates)(current, min_len, target):
             if still_fails(cand):
                 current = cand
                 steps += 1
@@ -95,7 +96,7 @@ def relabel(vals):
     return [rank[v] for v in vals]
 
 
-def perm_candidates(values, min_len=1):
+def perm_candidates(values, min_len=1, target=0):
     """Reductions that keep a permutation of 1..n valid."""
     for label, cand in chunk_removals(values, min_len):
         yield label, relabel(cand)
@@ -107,7 +108,7 @@ def perm_candidates(values, min_len=1):
             yield f"swapped positions {i} and {i + 1} ({values[i]} and {values[i + 1]})", cand
 
 
-def string_candidates(values, min_len=1):
+def string_candidates(values, min_len=1, target=0):
     """`values` is a list of single characters."""
     yield from chunk_removals(values, min_len)
     for i, ch in enumerate(values):
@@ -123,11 +124,11 @@ def string_candidates(values, min_len=1):
 def multi_candidates(inner):
     """Build a candidates function for 'a list of test cases', where each test
     case is itself shrunk with `inner`. Whole test cases go first (biggest cut)."""
-    def fn(tests, min_len=1):
+    def fn(tests, min_len=1, target=0):
         for label, cand in chunk_removals(tests, min_len):
             yield label.replace("element(s)", "test case(s)"), cand
         for i, t in enumerate(tests):
-            for label, cand in inner(t, 1):
+            for label, cand in inner(t, 1, target):
                 yield f"test {i + 1}: {label}", tests[:i] + [cand] + tests[i + 1:]
     return fn
 

@@ -33,6 +33,10 @@ def main(argv=None):
                    help="largest array/string size the generator may produce")
     p.add_argument("--no-shrink", action="store_true", help="skip shrinking")
     p.add_argument("--quiet", action="store_true", help="don't print each shrink step")
+    p.add_argument("--min-val", type=int, default=None,
+                   help="smallest value to generate (array and multi only)")
+    p.add_argument("--max-val", type=int, default=None,
+                   help="largest value to generate (array and multi only)")
     p.add_argument("--no-hints", action="store_true", help="don't print hints")
     p.add_argument("--export", metavar="FILE",
                    help="write a prompt (for pasting into a chat assistant) to FILE")
@@ -52,7 +56,20 @@ def main(argv=None):
         print("Your brute force failed to compile:\n" + brute.error)
         return 2
 
-    gen = partial(GENERATORS[args.gen], max_n=args.max_n)
+    gen_kwargs = {"max_n": args.max_n}
+    target = 0   # value the shrinker moves numbers toward
+    if args.min_val is not None or args.max_val is not None:
+        if args.gen not in ("array", "multi"):
+            print("--min-val/--max-val only work with --gen array or multi")
+            return 2
+        lo = -5 if args.min_val is None else args.min_val
+        hi = 5 if args.max_val is None else args.max_val
+        if lo > hi:
+            print("--min-val must not be larger than --max-val")
+            return 2
+        gen_kwargs.update(lo=lo, hi=hi)
+        target = max(lo, min(0, hi))   # legal value closest to 0
+    gen = partial(GENERATORS[args.gen], **gen_kwargs)
     start = time.perf_counter()
     try:
         f = find_failure(sol.binary, brute.binary, gen,
@@ -82,7 +99,8 @@ def main(argv=None):
             lambda label, vals: print(f"  - {label}  [{size(vals)} items left]"))
         t0 = time.perf_counter()
         r = shrink(sol.binary, brute.binary, values, v.kind, render,
-                   args.timeout, on_step=on_step, candidates_fn=cands)
+                   args.timeout, on_step=on_step, candidates_fn=cands,
+                   target=target)
         after = size(r.values)
         what = (f"Simplified values ({after} items)" if after == before
                 else f"Shrunk {before} -> {after} items")
