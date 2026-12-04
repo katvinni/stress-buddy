@@ -1,4 +1,4 @@
 source: Codeforces 2237C
 input_shape: multi
-real_bug:unknown: I got Wrong Answer on test 3 and never found out why.
+real_bug: my solution assumed the last two elements should simply be added, ignoring the actual operation order and interactions with earlier elements
 bug_kind: wrong_answer
