@@ -6,6 +6,7 @@ import time
 from functools import partial
 
 from .generators import FORMATS, GENERATORS
+from .hints import get_hints
 from .runner import compile_cpp
 from .shrink import shrink, size
 from .stress import BruteForceError, check_input, find_failure
@@ -27,9 +28,10 @@ def main(argv=None):
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--timeout", type=float, default=2.0)
     p.add_argument("--max-n", type=int, default=6,
-                   help="largest array size the generator may produce")
+                   help="largest array/string size the generator may produce")
     p.add_argument("--no-shrink", action="store_true", help="skip shrinking")
     p.add_argument("--quiet", action="store_true", help="don't print each shrink step")
+    p.add_argument("--no-hints", action="store_true", help="don't print hints")
     args = p.parse_args(argv)
 
     sol = compile_cpp(args.solution, out_name="sol")
@@ -59,21 +61,25 @@ def main(argv=None):
 
     v = f.verdict
     text = f.input_text
+    parse, render, cands = FORMATS[args.gen]
+    values = parse(f.input_text)
     print(f"{TITLES[v.kind]} on test #{f.iteration + 1} "
           f"(seed {f.seed}), found in {secs:.1f}s")
 
     if not args.no_shrink:
-        parse, render, cands = FORMATS[args.gen]
-        values = parse(f.input_text)
-        print(f"\nShrinking the failing input ({size(values)} elements)...")
+        before = size(values)
+        print(f"\nShrinking the failing input ({before} items)...")
         on_step = None if args.quiet else (
-            lambda label, vals: print(f"  - {label}  [{size(vals)} elements left]"))
+            lambda label, vals: print(f"  - {label}  [{size(vals)} items left]"))
         t0 = time.perf_counter()
         r = shrink(sol.binary, brute.binary, values, v.kind, render,
                    args.timeout, on_step=on_step, candidates_fn=cands)
-        print(f"Shrunk {size(values)} -> {size(r.values)} elements "
-              f"in {r.steps} steps ({r.checks} runs, {time.perf_counter() - t0:.1f}s)")
-        text = r.text
+        after = size(r.values)
+        what = (f"Simplified values ({after} items)" if after == before
+                else f"Shrunk {before} -> {after} items")
+        print(f"{what} in {r.steps} steps ({r.checks} runs, "
+              f"{time.perf_counter() - t0:.1f}s)")
+        values, text = r.values, r.text
         v = check_input(sol.binary, brute.binary, text, args.timeout) or v
 
     print(f"\nReason: {v.detail}\n")
@@ -87,6 +93,12 @@ def main(argv=None):
             print("Your stderr:\n" + v.sol_err)
     else:
         print("Brute force printed:\n" + v.brute_out)
+
+    if not args.no_hints:
+        print("Hints (rule-based suspicions, not certainties):")
+        for h in get_hints(v.kind, args.gen, values, v.sol_out, v.brute_out,
+                           v.sol_err, v.detail, minimal=not args.no_shrink):
+            print("  * " + h)
     return 1
 
 
