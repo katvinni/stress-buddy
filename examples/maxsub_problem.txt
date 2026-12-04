@@ -1,0 +1,2 @@
+Given an array of n integers (n >= 1), print the maximum sum of a non-empty contiguous subarray.
+Input: n, then n integers. Output: one integer.

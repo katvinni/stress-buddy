@@ -3,10 +3,12 @@ Exit codes: 0 = no failure found, 1 = failure found, 2 = tool/usage problem."""
 import argparse
 import sys
 import time
+from pathlib import Path
 from functools import partial
 
 from .generators import FORMATS, GENERATORS
 from .hints import get_hints
+from .prompt_export import build_prompt
 from .runner import compile_cpp
 from .shrink import shrink, size
 from .stress import BruteForceError, check_input, find_failure
@@ -32,7 +34,14 @@ def main(argv=None):
     p.add_argument("--no-shrink", action="store_true", help="skip shrinking")
     p.add_argument("--quiet", action="store_true", help="don't print each shrink step")
     p.add_argument("--no-hints", action="store_true", help="don't print hints")
+    p.add_argument("--export", metavar="FILE",
+                   help="write a prompt (for pasting into a chat assistant) to FILE")
+    p.add_argument("--problem", metavar="FILE",
+                   help="text file with the problem statement (used by --export)")
     args = p.parse_args(argv)
+    if args.problem and not Path(args.problem).is_file():
+        print(f"Problem file not found: {args.problem}")
+        return 2
 
     sol = compile_cpp(args.solution, out_name="sol")
     if not sol.ok:
@@ -94,11 +103,19 @@ def main(argv=None):
     else:
         print("Brute force printed:\n" + v.brute_out)
 
+    hints = get_hints(v.kind, args.gen, values, v.sol_out, v.brute_out,
+                      v.sol_err, v.detail, minimal=not args.no_shrink)
     if not args.no_hints:
         print("Hints (rule-based suspicions, not certainties):")
-        for h in get_hints(v.kind, args.gen, values, v.sol_out, v.brute_out,
-                           v.sol_err, v.detail, minimal=not args.no_shrink):
+        for h in hints:
             print("  * " + h)
+
+    if args.export:
+        problem = Path(args.problem).read_text() if args.problem else ""
+        Path(args.export).write_text(build_prompt(
+            problem, Path(args.solution).read_text(), text, v, hints,
+            minimal=not args.no_shrink))
+        print(f"\nPrompt written to {args.export}. Paste it into Claude.ai yourself.")
     return 1
 
 

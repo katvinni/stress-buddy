@@ -99,7 +99,7 @@ def _wa_hints(gen, values, sol_out, brute_out, minimal):
                 out.append("The correct answer does not fit in 32 bits: "
                            "suspect int overflow. Use long long for sums, "
                            "products and counters.")
-            if abs(si - bi) == 1:
+            if abs(si - bi) == 1 and not (si == 0 and bi < 0):
                 out.append("Your answer differs by exactly 1: a classic "
                            "off-by-one in a loop bound, a count, or 0- vs "
                            "1-based indexing.")
