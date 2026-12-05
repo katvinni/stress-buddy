@@ -44,6 +44,9 @@ def summarize(out):
 
 def run_case(folder):
     meta = read_meta(folder / "meta.txt")
+    bug = meta.get("real_bug", "")
+    if not bug or bug.upper().startswith("TODO"):
+        return "skipped (real_bug not recorded yet)", "-", "-", []
     shape = meta.get("input_shape", "NONE")
     if shape == "NONE":
         return "skipped (no supported input shape)", "-", "-", []
