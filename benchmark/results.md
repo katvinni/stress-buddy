@@ -6,3 +6,4 @@ Each case is a real Wrong Answer submission, kept exactly as submitted.
 | # | Problem | Failure found | Shrunk to | Hints | Notes |
 |---|---------|---------------|-----------|-------|-------|
 | 01 | CF 2237C | yes (test #1) | n=2, `1 1` (13 -> 2 items, 8 runs) | partial: ties hint relevant, off-by-one misleading | counterexample showed the solution never checks "already sorted" |
+| 02 | CF 2247A | yes (test #2) | n=2, `1 1` (10 -> 2 items, 5 runs) | none useful: both hints misleading (ties, "< versus <=") | counterexample consistent with the recorded real_bug (parity rule); hints cannot reason about yes/no parity bugs |
