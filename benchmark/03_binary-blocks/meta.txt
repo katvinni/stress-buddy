@@ -1,0 +1,5 @@
+source: Codeforces 2276B
+input_shape: multistr
+real_bug:It doesn't account for duplicate resulting strings when multiple singleton blocks contain the same character
+bug_kind: wrong_answer
+
