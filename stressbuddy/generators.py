@@ -63,9 +63,9 @@ def parse_string(text):
     return list(tokens[1]) if len(tokens) > 1 else []
 
 
-def gen_string(rng, max_n=6, alphabet="abc"):
+def gen_string(rng, max_n=6, alphabet="abc", min_n=1):
     """Small alphabet on purpose: repeated letters expose more bugs."""
-    n = rng.randint(1, max_n)
+    n = rng.randint(min_n, max_n)
     return render_string([rng.choice(alphabet) for _ in range(n)])
 
 
@@ -120,9 +120,9 @@ def parse_multistr(text):
     return [list(s) for s in tokens[1:1 + t]]
 
 
-def gen_multistr(rng, max_n=5, max_t=4, alphabet="abc"):
+def gen_multistr(rng, max_n=5, max_t=4, alphabet="abc", min_n=1):
     t = rng.randint(1, max_t)
-    return render_multistr([[rng.choice(alphabet) for _ in range(rng.randint(1, max_n))]
+    return render_multistr([[rng.choice(alphabet) for _ in range(rng.randint(min_n, max_n))]
                             for _ in range(t)])
 
 

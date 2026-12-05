@@ -126,6 +126,9 @@ def perm_candidates(values, min_len=1, target=0):
 def string_candidates(values, min_len=1, target=0):
     """`values` is a list of single characters."""
     yield from chunk_removals(values, min_len)
+    if isinstance(target, str):      # target = the allowed alphabet
+        yield from _alphabet_reductions(values, target)
+        return
     for i, ch in enumerate(values):
         if ch <= "a":
             continue
@@ -136,14 +139,14 @@ def string_candidates(values, min_len=1, target=0):
 
 # ---------- Multi-test inputs ----------
 
-def multi_candidates(inner):
+def multi_candidates(inner, inner_min=1):
     """Build a candidates function for 'a list of test cases', where each test
     case is itself shrunk with `inner`. Whole test cases go first (biggest cut)."""
     def fn(tests, min_len=1, target=0):
         for label, cand in chunk_removals(tests, min_len):
             yield label.replace("element(s)", "test case(s)"), cand
         for i, t in enumerate(tests):
-            for label, cand in inner(t, 1, target):
+            for label, cand in inner(t, inner_min, target):
                 yield f"test {i + 1}: {label}", tests[:i] + [cand] + tests[i + 1:]
     return fn
 
@@ -152,3 +155,14 @@ def size(values):
     """Total number of items, for progress messages. Works for flat lists
     (arrays, strings) and for lists of test cases."""
     return sum(len(v) if isinstance(v, list) else 1 for v in values)
+
+
+def _alphabet_reductions(values, alphabet):
+    """Replace a letter by an earlier letter of the alphabet (simpler = earlier)."""
+    order = sorted(set(alphabet))
+    rank = {c: i for i, c in enumerate(order)}
+    for i, ch in enumerate(values):
+        r = rank.get(ch, 0)
+        for new in dict.fromkeys([order[0], order[max(r - 1, 0)]]):
+            if rank[new] < r:
+                yield f"changed character at position {i}: {ch} -> {new}", values[:i] + [new] + values[i + 1:]

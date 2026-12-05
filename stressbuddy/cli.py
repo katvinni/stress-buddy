@@ -10,7 +10,7 @@ from .generators import FORMATS, GENERATORS
 from .hints import get_hints
 from .prompt_export import build_prompt
 from .runner import compile_cpp
-from .shrink import shrink, size
+from .shrink import candidates, multi_candidates, shrink, size, string_candidates
 from .stress import BruteForceError, check_input, find_failure
 
 TITLES = {
@@ -39,6 +39,10 @@ def main(argv=None):
                    help="largest value to generate (array and multi only)")
     p.add_argument("--values", default=None, metavar="LIST",
                    help="allowed values, e.g. --values=-1,1 (array and multi only)")
+    p.add_argument("--alphabet", default=None, metavar="CHARS",
+                   help="letters to use, e.g. 01 (string and multistr only)")
+    p.add_argument("--min-len", type=int, default=1,
+                   help="minimum string length (string and multistr only)")
     p.add_argument("--no-hints", action="store_true", help="don't print hints")
     p.add_argument("--export", metavar="FILE",
                    help="write a prompt (for pasting into a chat assistant) to FILE")
@@ -85,6 +89,21 @@ def main(argv=None):
             return 2
         gen_kwargs["values"] = allowed
         target = allowed
+    if args.alphabet is not None or args.min_len != 1:
+        if args.gen not in ("string", "multistr"):
+            print("--alphabet and --min-len only work with --gen string or multistr")
+            return 2
+    if args.alphabet is not None:
+        if not args.alphabet or len(set(args.alphabet)) != len(args.alphabet):
+            print("--alphabet must be non-empty with no repeated letters, e.g. 01")
+            return 2
+        gen_kwargs["alphabet"] = args.alphabet
+        target = args.alphabet
+    if args.min_len != 1:
+        if args.min_len < 1 or args.min_len > args.max_n:
+            print("--min-len must be between 1 and --max-n")
+            return 2
+        gen_kwargs["min_n"] = args.min_len
     gen = partial(GENERATORS[args.gen], **gen_kwargs)
     start = time.perf_counter()
     try:
@@ -104,6 +123,11 @@ def main(argv=None):
     v = f.verdict
     text = f.input_text
     parse, render, cands = FORMATS[args.gen]
+    min_len = args.min_len
+    inner = {"multi": candidates, "multistr": string_candidates}
+    if args.gen in inner:   # multi-test: the minimum applies inside each test
+        cands = multi_candidates(inner[args.gen], inner_min=args.min_len)
+        min_len = 1
     values = parse(f.input_text)
     print(f"{TITLES[v.kind]} on test #{f.iteration + 1} "
           f"(seed {f.seed}), found in {secs:.1f}s")
@@ -116,7 +140,7 @@ def main(argv=None):
         t0 = time.perf_counter()
         r = shrink(sol.binary, brute.binary, values, v.kind, render,
                    args.timeout, on_step=on_step, candidates_fn=cands,
-                   target=target)
+                   target=target, min_len=min_len)
         after = size(r.values)
         what = (f"Simplified values ({after} items)" if after == before
                 else f"Shrunk {before} -> {after} items")
