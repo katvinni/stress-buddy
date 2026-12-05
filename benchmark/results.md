@@ -1,0 +1,8 @@
+# Benchmark results
+
+Each case is a real Wrong Answer submission, kept exactly as submitted.
+`real_bug` in each `meta.txt` was written and committed BEFORE running the tool.
+
+| # | Problem | Failure found | Shrunk to | Hints | Notes |
+|---|---------|---------------|-----------|-------|-------|
+| 01 | CF 2237C | yes (test #1) | n=2, `1 1` (13 -> 2 items, 8 runs) | partial: ties hint relevant, off-by-one misleading | counterexample showed the solution never checks "already sorted" |
