@@ -37,6 +37,8 @@ def main(argv=None):
                    help="smallest value to generate (array and multi only)")
     p.add_argument("--max-val", type=int, default=None,
                    help="largest value to generate (array and multi only)")
+    p.add_argument("--values", default=None, metavar="LIST",
+                   help="allowed values, e.g. --values=-1,1 (array and multi only)")
     p.add_argument("--no-hints", action="store_true", help="don't print hints")
     p.add_argument("--export", metavar="FILE",
                    help="write a prompt (for pasting into a chat assistant) to FILE")
@@ -69,6 +71,20 @@ def main(argv=None):
             return 2
         gen_kwargs.update(lo=lo, hi=hi)
         target = max(lo, min(0, hi))   # legal value closest to 0
+    if args.values is not None:
+        if args.gen not in ("array", "multi"):
+            print("--values only works with --gen array or multi")
+            return 2
+        if args.min_val is not None or args.max_val is not None:
+            print("use either --values or --min-val/--max-val, not both")
+            return 2
+        try:
+            allowed = sorted({int(x) for x in args.values.split(",")})
+        except ValueError:
+            print("--values must be comma-separated integers, e.g. --values=-1,1")
+            return 2
+        gen_kwargs["values"] = allowed
+        target = allowed
     gen = partial(GENERATORS[args.gen], **gen_kwargs)
     start = time.perf_counter()
     try:

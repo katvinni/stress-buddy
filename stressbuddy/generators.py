@@ -23,10 +23,15 @@ def parse_array(text):
     return [int(t) for t in tokens[1:1 + n]]
 
 
-def gen_array(rng, max_n=6, lo=-5, hi=5):
+def _val(rng, lo, hi, values):
+    """One random value: from the list `values` if given, else lo..hi."""
+    return rng.choice(values) if values else rng.randint(lo, hi)
+
+
+def gen_array(rng, max_n=6, lo=-5, hi=5, values=None):
     """Small on purpose: small failing cases are easy to read."""
     n = rng.randint(1, max_n)
-    return render_array([rng.randint(lo, hi) for _ in range(n)])
+    return render_array([_val(rng, lo, hi, values) for _ in range(n)])
 
 
 # ---------- permutation: n, then a permutation of 1..n ----------
@@ -93,9 +98,9 @@ def parse_multi(text):
     return tests
 
 
-def gen_multi(rng, max_n=5, max_t=4, lo=-5, hi=5):
+def gen_multi(rng, max_n=5, max_t=4, lo=-5, hi=5, values=None):
     t = rng.randint(1, max_t)
-    return render_multi([[rng.randint(lo, hi) for _ in range(rng.randint(1, max_n))]
+    return render_multi([[_val(rng, lo, hi, values) for _ in range(rng.randint(1, max_n))]
                          for _ in range(t)])
 
 

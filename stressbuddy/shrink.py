@@ -30,6 +30,21 @@ def chunk_removals(values, min_len):
 
 
 def value_reductions(values, target=0):
+    """`target` is a number (move values toward it) or a list of allowed
+    values (replace a value only by a simpler allowed one)."""
+    if not isinstance(target, (list, tuple)):
+        yield from _range_reductions(values, target)
+        return
+    key = lambda w: (abs(w), w < 0)   # simpler = smaller |w|, positive first
+    ordered = sorted(target, key=key)
+    for i, v in enumerate(values):
+        for w in ordered:
+            if key(w) < key(v):
+                yield (f"changed value at position {i}: {v} -> {w}",
+                       values[:i] + [w] + values[i + 1:])
+
+
+def _range_reductions(values, target=0):
     """Candidates where one value moves closer to zero: 0, half, one step."""
     for i, v in enumerate(values):
         if v == target:
