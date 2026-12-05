@@ -1,0 +1,5 @@
+source: Codeforces 2247A
+input_shape: multi
+real_bug: the code checks whether the number of positive elements is even, without accounting for the parity of n/2
+bug_kind: wrong_answer
+
