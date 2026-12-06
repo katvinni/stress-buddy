@@ -9,3 +9,8 @@ Each case is a real Wrong Answer submission, kept exactly as submitted.
 | 02 | CF 2247A | yes (test #2) | n=2, `1 1` (10 -> 2 items, 5 runs) | none useful: both hints misleading (ties, "< versus <=") | counterexample consistent with the recorded real_bug (parity rule); hints cannot reason about yes/no parity bugs |
 | 03 | CF 2276B | yes (test #1) | one string `0101` (31 -> 4 items, 14 runs) | partial: "a count" is vaguely true, but off-by-one/loop-bound points at the wrong cause (real bug: duplicates counted twice) | local minimum under the problem's rules (alphabet 01, length >= 3) |
 | 04 | CF 2259B | yes (test #1) | n=2, `2 10` (13 -> 2 items, 9 runs). Local minimum only: `2 6` also fails | partial (author grade); reviewer view: misleading, the differs-by-1 rule fired by coincidence | real_bug (too few operations considered) fits the counterexample; exposed that the shrinker tries too few replacement values |
+
+## Changes made because of benchmark results
+
+- After case 04: the shrinker only tried 3 replacement values per number, so it stopped at `2 10` although `2 6` also fails. It now also tries dropping by 1/2, 1/4, 1/8 of the distance. Cases 01-03 were re-run and gave identical counterexamples. Case 04 now shrinks to `2 6`.
+- The shrinker still only guarantees a local minimum, not the smallest possible input.
