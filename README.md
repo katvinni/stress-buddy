@@ -148,7 +148,7 @@ Each input shape has its own idea of "smaller", so shrunk inputs stay valid:
 The same candidate is never run twice (results are cached).
 
 In one bundled example (the sum of an array, with a bug that skips a 5 that is
-not first), an 8-element failing input shrank to `0 5` in 4 kept steps and 13
+not first), an 8-element failing input shrank to `0 5` in 4 kept steps and 14
 program runs.
 
 ### What the shrinker does not promise
@@ -168,3 +168,58 @@ program runs.
 - **Slow when many candidates time out.** Each candidate that still hangs
   costs the full `--timeout`. A bundled hang example took about 4 seconds to
   shrink with a 1-second timeout.
+
+## Benchmark: six of my own past Codeforces submissions
+
+Folder: `benchmark/`. Each case holds my submission as it got a bad verdict
+(`sol.cpp`), a brute force I wrote (`brute.cpp`), the problem's sample, and
+`meta.txt` with my one-line description of the real bug. I wrote that line and
+committed it **before** running the tool; the git history shows the order.
+
+Reproduce: `python3 benchmark/run_all.py`. It prints what the tool found. The
+hint grades below were judged by me by hand; the script does not grade.
+
+| # | Problem | Verdict | Tool result | Minimal input found | Hints |
+|---|---------|---------|-------------|---------------------|-------|
+| 01 | CF 2237C | WA | found, 13 -> 2 items | one test, `1 1` | partial |
+| 02 | CF 2247A | WA | found, 10 -> 2 items | one test, `1 1` | none useful |
+| 03 | CF 2276B | WA | found, 31 -> 4 items | one string, `0101` | partial |
+| 04 | CF 2259B | WA | found, 13 -> 2 items | one test, `2 6` | partial |
+| 05 | CF 2283A | TLE | **not tested** | - | - |
+| 06 | CF 2256A | WA | found, 12 -> 3 items | one test, `1 1 3` | partial |
+
+Full notes, including a discarded run, are in `benchmark/results.md`.
+
+### How far to trust this
+
+- **The tool was tuned on these problems.** Several options exist because a
+  case needed them: value ranges (01), allowed values (02), alphabet and
+  minimum length (03), a stronger shrinking step (04), the `triple` shape (06).
+  Finding the bug in 5 of 5 runnable cases is therefore not evidence about
+  problems I have not seen.
+- **Six cases, all mine, all small bugs.** Five were wrong answers that a tiny
+  input exposes. No real runtime error was tested, and no overflow bug was
+  tested.
+- **The hints were mostly not helpful.** None of the five hint sets was
+  graded as clearly pointing at the real cause. Three weak rules ("differs by
+  exactly 1", "all values equal", a boundary guess) fired by coincidence on tiny
+  inputs, so they are now shown only when no stronger rule fires, and labelled
+  as weak guesses. That change was made after looking at these same cases.
+  Hints about crashes, hangs, unreset state, overflow and a zero initial value
+  exist and have unit tests, but only the "zero" rule fired on a real case.
+- **A brute force is also my code.** Case 06's brute force prunes states and
+  was only checked against an unpruned search on values 0 to 10, yet it was used
+  with values up to 10^9.
+
+### Limits the benchmark showed
+
+- **Slow-complexity bugs (case 05).** A timeout needs an input large enough to
+  be slow *and* a reference that stays fast on it. A brute force is exponential
+  there, so the tool cannot judge it. Case 05 is recorded as skipped. My own
+  worst-case input (10,000 tests of the widest board) took 11.5 s on my Mac;
+  that is not Codeforces test data.
+- **Bugs that need large values.** Brute forces only run on small inputs.
+- **Unsupported input shapes** (graphs, queries, `n k` headers) have no
+  generator, so such problems cannot be tested.
+- **Shrinking can be slow.** Case 06 once took 77 s when the brute force and
+  values were large and shrinking started from numbers near 10^9.
