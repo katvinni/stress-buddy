@@ -1,5 +1,4 @@
 source: Codeforces 2256A
-origin: synthetic (a bug planted on purpose; the "Intentional mistake" comment was removed; NOT a past submission)
-input_shape: triple
-real_bug: when the largest number is bigger than the sum of the other two, it replaces the largest with the middle one and prints middle minus smallest, instead of the middle number
+origin: real WA submission of mine (a comment I added when sharing the code was removed)
+input_shape: triplethe operation should replace the largest number with the sum of the other two, not just the middle number.
 bug_kind: wrong_answer
