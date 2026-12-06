@@ -21,3 +21,4 @@ Each case is a real Wrong Answer submission, kept exactly as submitted.
 - Slow-complexity bugs (case 05): the tool needs a correct reference that stays fast on large inputs. A brute force is too slow there, so the tool cannot catch this kind of timeout without a fast reference.
 - Bugs that need large values (up to 10^9) cannot be found, because the brute forces only run on small values.
 - All real cases so far are wrong answers that a tiny input exposes. No real crash was tested.
+- After cases 01-04: three hint rules (differs by 1, all values equal, boundary of the condition) fired on tiny minimal inputs by coincidence and never clearly pointed at the real bug. They are now shown only when no stronger rule fired, and are labelled as weak guesses. This changes the wording and when they appear, not how often they are right. Strong rules (crash, hang, state not reset, initial value 0, overflow) are unchanged and have not been exercised by the real cases.
