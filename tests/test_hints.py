@@ -16,7 +16,7 @@ class TestHints(unittest.TestCase):
         self.assertIn("initial value", h)
 
     def test_off_by_one(self):
-        self.assertIn("off-by-one", hints(gen="perm", values=[2, 1], sol="0", brute="1"))
+        h = hints(values=[1, 2, 3], sol="3", brute="2")   # only the weak rule fires\n        self.assertIn("off-by-one", h)
 
     def test_equal_values(self):
         self.assertIn("equal", hints(values=[3, 3], sol="1", brute="6"))

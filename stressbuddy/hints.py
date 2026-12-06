@@ -125,7 +125,7 @@ def _wa_hints(gen, values, sol_out, brute_out, minimal):
     return out
 
 
-def get_hints(kind, gen, values, sol_out="", brute_out="",
+def _get_hints_raw(kind, gen, values, sol_out="", brute_out="",
               sol_err="", detail="", minimal=True):
     """Return a list of hint strings (possibly just the generic fallback)."""
     flat = _flat(gen, values)
@@ -140,3 +140,30 @@ def get_hints(kind, gen, values, sol_out="", brute_out="",
                  "by hand: write down what each variable holds after every "
                  "line and compare with the brute force's answer."]
     return hints
+
+
+# ---------- Weak hints ----------
+# The benchmark showed these three rules fire on tiny minimal inputs by
+# coincidence (cases 01-04). They are shown only when no stronger rule fired,
+# and are labelled as low confidence.
+WEAK_MARKERS = (
+    "Your answer differs by exactly 1",
+    "All values in the minimal input are equal",
+    "on this tiny input: check the boundary",
+)
+
+
+def _is_weak(hint):
+    return any(m in hint for m in WEAK_MARKERS)
+
+
+def get_hints(*args, **kwargs):
+    """Rule-based hints. Weak rules appear only if nothing stronger fired."""
+    hints = _get_hints_raw(*args, **kwargs)
+    strong = [h for h in hints if not _is_weak(h)]
+    if strong:
+        return strong
+    # Only weak hints (or none): label them and drop the unsupported "< versus <=" claim.
+    cleaned = [h.replace(" (< versus <=, off-by-one in the range)", "")
+                .replace(" (< versus <=)", "") for h in hints]
+    return ["Weak guess (low confidence): " + h for h in cleaned]
