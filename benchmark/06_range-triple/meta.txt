@@ -1,4 +1,5 @@
 source: Codeforces 2256A
 origin: real WA submission of mine (a comment I added when sharing the code was removed)
-input_shape: triplethe operation should replace the largest number with the sum of the other two, not just the middle number.
+input_shape: triple
+real_bug: the operation should replace the largest number with the sum of the other two, not just the middle number.
 bug_kind: wrong_answer
