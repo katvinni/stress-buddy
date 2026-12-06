@@ -23,7 +23,8 @@ packages.
 
 ## Requirements
 
-- Python 3.10 or newer (standard library only)
+- Python 3.10 or newer (the code uses `X | None` type hints; standard library
+  only). Developed and tested on Python 3.14 only.
 - GCC. On a Mac: `brew install gcc`. The tool looks for `g++-16` down to
   `g++-13` first, then plain `g++`, because Apple's default `g++` is clang
   and has no `<bits/stdc++.h>`.
@@ -32,8 +33,13 @@ packages.
 ## Usage
 
 ```bash
+git clone https://github.com/katvinni/stress-buddy.git
+cd stress-buddy
 python3 -m stressbuddy SOLUTION.cpp BRUTE.cpp --gen multi
 ```
+
+Run it from the repository root. Compiled programs are placed in `.stress_tmp/`
+in the current folder (it is git-ignored).
 
 Exit codes: 0 = no failure found, 1 = failure found, 2 = problem with the
 tool, a compile error, or a broken brute force.
@@ -106,3 +112,59 @@ Hints (rule-based suspicions, not certainties):
 
 Summary: the input above is a local minimum: no single deletion or value change keeps the failure. It is not guaranteed to be the smallest possible input.
 ```
+
+This is a textbook bug, so the hints fit well. On real past submissions they
+were much less reliable (see the benchmark results).
+
+## How the shrinker works
+
+A random failing input is usually big and noisy (18 numbers in the example
+above). Shrinking finds a much smaller input that still fails, so you can
+trace the bug by hand. The method is delta debugging:
+
+1. Remember what *kind* of failure the original input caused: wrong answer,
+   runtime error, or timeout.
+2. Build smaller candidate inputs, biggest cuts first: delete half of the
+   items, then a quarter, down to single items; then move each value toward a
+   simpler one (0, or the smallest allowed value) in several step sizes.
+3. Run each candidate. Keep it only if your solution still fails with the
+   **same kind** of failure. A candidate that makes your solution crash is
+   rejected when the original was a wrong answer, so shrinking cannot drift
+   into a different failure. A candidate that makes the brute force crash or
+   hang is also rejected.
+4. After every kept change, restart from the smaller input.
+5. Stop when no candidate still fails.
+
+Each input shape has its own idea of "smaller", so shrunk inputs stay valid:
+
+- `perm`: elements are relabelled after a deletion so it stays a permutation
+  of 1..n, and "simpler" means fewer inversions.
+- `string` and `multistr`: letters move toward the first letter of the
+  alphabet, and strings never go below `--min-len`.
+- `multi` and `multistr`: whole test cases are removed first, then items
+  inside each remaining test.
+- `triple`: every test keeps exactly three numbers; only values are simplified.
+
+The same candidate is never run twice (results are cached).
+
+In one bundled example (the sum of an array, with a bug that skips a 5 that is
+not first), an 8-element failing input shrank to `0 5` in 4 kept steps and 13
+program runs.
+
+### What the shrinker does not promise
+
+- **A local minimum, not the smallest possible input.** It guarantees that no
+  single candidate step keeps the failure. In benchmark case 04 an earlier
+  version stopped at `2 10` although `2 6` also failed; the value-reduction
+  step was improved because of that, and it can still miss reductions that
+  need two changes at once.
+- **The same kind of failure, not the same cause.** If a program has two bugs,
+  shrinking can end at whichever one is easier to keep.
+- **It only knows the constraints you give it.** `--min-val`, `--max-val`,
+  `--values`, `--alphabet` and `--min-len` keep the input inside the problem's
+  limits. Other constraints (for example "n must be at least 2") are not
+  known, so a shrunk input can be invalid for such a problem. There is no
+  `--min-n` option yet.
+- **Slow when many candidates time out.** Each candidate that still hangs
+  costs the full `--timeout`. A bundled hang example took about 4 seconds to
+  shrink with a 1-second timeout.
