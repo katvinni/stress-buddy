@@ -1,0 +1,4 @@
+source: Codeforces 2283A
+input_shape: NONE
+real_bug:  it uses three nested loops for choosing the beautiful number x, first number I and second number j 
+bug_kind: timeout
