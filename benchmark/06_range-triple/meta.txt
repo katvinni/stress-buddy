@@ -1,4 +1,4 @@
-source: Codeforces XXXX
+source: Codeforces 1234A
 input_shape: triple
 real_bug: sum can exceed the 32 bit signed integer
 bug_kind: wrong_answer

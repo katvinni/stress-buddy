@@ -65,7 +65,7 @@ def main(argv=None):
     gen_kwargs = {"max_n": args.max_n}
     target = 0   # value the shrinker moves numbers toward
     if args.min_val is not None or args.max_val is not None:
-        if args.gen not in ("array", "multi"):
+        if args.gen not in ("array", "multi", "triple"):
             print("--min-val/--max-val only work with --gen array or multi")
             return 2
         lo = -5 if args.min_val is None else args.min_val
@@ -76,7 +76,7 @@ def main(argv=None):
         gen_kwargs.update(lo=lo, hi=hi)
         target = max(lo, min(0, hi))   # legal value closest to 0
     if args.values is not None:
-        if args.gen not in ("array", "multi"):
+        if args.gen not in ("array", "multi", "triple"):
             print("--values only works with --gen array or multi")
             return 2
         if args.min_val is not None or args.max_val is not None:

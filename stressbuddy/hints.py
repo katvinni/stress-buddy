@@ -5,7 +5,7 @@ produced by a simple rule, never a diagnosis.
 """
 
 INT32_MAX = 2**31 - 1
-MULTI_GENS = {"multi", "multistr"}   # inputs made of several test cases
+MULTI_GENS = {"multi", "multistr", "triple"}   # inputs made of several test cases
 
 
 def _flat(gen, values):

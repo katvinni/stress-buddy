@@ -8,7 +8,8 @@ FORMATS maps each generator to (parse, render, candidates):
     render:     list of values -> valid input text
     candidates: how to make those values "smaller" while staying valid
 """
-from .shrink import candidates, multi_candidates, perm_candidates, string_candidates
+from .shrink import (candidates, multi_candidates, perm_candidates,
+                     string_candidates, value_reductions)
 
 
 # ---------- array: n, then n integers ----------
@@ -128,3 +129,30 @@ def gen_multistr(rng, max_n=5, max_t=4, alphabet="abc", min_n=1):
 
 GENERATORS["multistr"] = gen_multistr
 FORMATS["multistr"] = (parse_multistr, render_multistr, multi_candidates(string_candidates))
+
+
+# ---------- triple: t, then t lines of exactly three integers ----------
+
+def render_triples(tests):
+    return f"{len(tests)}\n" + "".join(" ".join(map(str, t)) + "\n" for t in tests)
+
+
+def parse_triples(text):
+    tokens = [int(x) for x in text.split()]
+    return [tokens[1 + 3 * i: 4 + 3 * i] for i in range(tokens[0])]
+
+
+def gen_triples(rng, max_n=4, lo=0, hi=10, values=None):
+    """max_n is the maximum number of test cases here (each test is 3 numbers)."""
+    t = rng.randint(1, max_n)
+    return render_triples([[_val(rng, lo, hi, values) for _ in range(3)]
+                           for _ in range(t)])
+
+
+def triple_candidates(values, min_len=3, target=0):
+    """A test is exactly 3 numbers: only simplify values, never delete one."""
+    yield from value_reductions(values, target)
+
+
+GENERATORS["triple"] = gen_triples
+FORMATS["triple"] = (parse_triples, render_triples, multi_candidates(triple_candidates))
