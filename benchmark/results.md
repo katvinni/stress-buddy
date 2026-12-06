@@ -14,3 +14,10 @@ Each case is a real Wrong Answer submission, kept exactly as submitted.
 
 - After case 04: the shrinker only tried 3 replacement values per number, so it stopped at `2 10` although `2 6` also fails. It now also tries dropping by 1/2, 1/4, 1/8 of the distance. Cases 01-03 were re-run and gave identical counterexamples. Case 04 now shrinks to `2 6`.
 - The shrinker still only guarantees a local minimum, not the smallest possible input.
+| 05 | CF 2283A | not run (skipped) | - | - | real TLE verdict. No generator fits the `l r` input shape, and no usable reference exists: the correct brute (subset enumeration) cannot run on boards wide enough to make the solution slow. By hand: the solution took 11.5 s on 10,000 tests of `-100 100` (my own input, not Codeforces test data). |
+
+## Limitations the benchmark showed
+
+- Slow-complexity bugs (case 05): the tool needs a correct reference that stays fast on large inputs. A brute force is too slow there, so the tool cannot catch this kind of timeout without a fast reference.
+- Bugs that need large values (up to 10^9) cannot be found, because the brute forces only run on small values.
+- All real cases so far are wrong answers that a tiny input exposes. No real crash was tested.
