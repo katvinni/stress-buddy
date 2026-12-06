@@ -10,6 +10,7 @@ from .generators import FORMATS, GENERATORS
 from .hints import get_hints
 from .prompt_export import build_prompt
 from .runner import compile_cpp
+from .style import bold, green, red
 from .shrink import candidates, multi_candidates, shrink, size, string_candidates
 from .stress import BruteForceError, check_input, find_failure
 
@@ -117,7 +118,7 @@ def main(argv=None):
     secs = time.perf_counter() - start
 
     if f is None:
-        print(f"No failure in {args.iterations} tests ({secs:.1f}s).")
+        print(green(f"No failure in {args.iterations} tests ({secs:.1f}s)."))
         return 0
 
     v = f.verdict
@@ -129,8 +130,8 @@ def main(argv=None):
         cands = multi_candidates(inner[args.gen], inner_min=args.min_len)
         min_len = 1
     values = parse(f.input_text)
-    print(f"{TITLES[v.kind]} on test #{f.iteration + 1} "
-          f"(seed {f.seed}), found in {secs:.1f}s")
+    print(bold(red(f"{TITLES[v.kind]} on test #{f.iteration + 1} "
+                   f"(seed {f.seed}), found in {secs:.1f}s")))
 
     if not args.no_shrink:
         before = size(values)
@@ -164,10 +165,14 @@ def main(argv=None):
     hints = get_hints(v.kind, args.gen, values, v.sol_out, v.brute_out,
                       v.sol_err, v.detail, minimal=not args.no_shrink)
     if not args.no_hints:
-        print("Hints (rule-based suspicions, not certainties):")
+        print(bold("Hints (rule-based suspicions, not certainties):"))
         for h in hints:
             print("  * " + h)
 
+    if not args.no_shrink:
+        print("\nSummary: the input above is a local minimum: no single "
+              "deletion or value change keeps the failure. It is not "
+              "guaranteed to be the smallest possible input.")
     if args.export:
         problem = Path(args.problem).read_text() if args.problem else ""
         Path(args.export).write_text(build_prompt(
