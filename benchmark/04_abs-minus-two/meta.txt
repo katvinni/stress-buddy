@@ -1,7 +1,4 @@
 source: Codeforces 2259B
 input_shape: multi
 real_bug: It ignores the possibility that performing the operation multiple times can increase the frequency.
-bug_kind: wrong_answersource: Codeforces XXXX
-input_shape: multi
-real_bug: unknown
 bug_kind: wrong_answer
