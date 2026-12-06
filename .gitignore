@@ -14,3 +14,4 @@ __pycache__/
 # Secrets (we use none, but never commit these)
 .env
 prompt.md
+!benchmark/**/sample.out
