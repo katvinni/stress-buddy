@@ -53,7 +53,11 @@ def _range_reductions(values, target=0):
         half = target + (abs(v - target) // 2) * sign
         step = v - sign
         tried = set()
-        for new in (target, half, step):
+        shrinks, d = [], abs(v - target) // 2
+        while d >= 1:                      # v minus 1/2, 1/4, 1/8 ... of the distance
+            shrinks.append(v - sign * d)
+            d //= 2
+        for new in [target, half, *shrinks, step]:
             if new != v and new not in tried:
                 tried.add(new)
                 yield f"changed value at position {i}: {v} -> {new}", values[:i] + [new] + values[i + 1:]

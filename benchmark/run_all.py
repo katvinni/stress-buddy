@@ -21,7 +21,7 @@ def read_meta(path):
     for line in path.read_text().splitlines():
         if ":" in line:
             key, value = line.split(":", 1)
-            meta[key.strip()] = value.strip()
+            meta.setdefault(key.strip(), value.strip())   # first occurrence wins
     return meta
 
 
