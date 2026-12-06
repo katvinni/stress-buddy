@@ -1,4 +1,3 @@
-
 #include <bits/stdc++.h>
 using namespace std;
 
@@ -7,19 +6,18 @@ int main() {
     cin >> t;
 
     while (t--) {
-        int a, b, c;
+        long long a, b, c;
         cin >> a >> b >> c;
 
-        int sum = a + b + c;
+        vector<long long> v = {a, b, c};
+        sort(v.begin(), v.end());
 
-        int mn = min({a, b, c});
-        int mx = max({a, b, c});
+        if (v[2] > v[0] + v[1]) {
+            v[2] = v[1];
+        }
 
-        int ans = sum - mn - mx;
-
-        cout << ans << '\n';
+        cout << v[2] - v[0] << '\n';
     }
 
     return 0;
 }
-

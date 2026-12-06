@@ -1,4 +1,5 @@
-source: Codeforces 1234A
+source: Codeforces 2256A
+origin: synthetic (a bug planted on purpose; the "Intentional mistake" comment was removed; NOT a past submission)
 input_shape: triple
-real_bug: sum can exceed the 32 bit signed integer
+real_bug: when the largest number is bigger than the sum of the other two, it replaces the largest with the middle one and prints middle minus smallest, instead of the middle number
 bug_kind: wrong_answer
