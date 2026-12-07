@@ -223,3 +223,31 @@ Full notes, including a discarded run, are in `benchmark/results.md`.
   generator, so such problems cannot be tested.
 - **Shrinking can be slow.** Case 06 once took 77 s when the brute force and
   values were large and shrinking started from numbers near 10^9.
+
+## How Claude was used
+
+I used the free claude.ai chat (model shown in the app: claude-sonnet-5-5),
+in one conversation, as a assistant. I did not use any
+other AI tool.
+
+**What Claude did:** proposed the build order, explained and taught new ideas (subprocess,
+timeouts, delta debugging), and helped me with Python code :
+the runner, stress loop, shrinker, generators, hint rules, prompt export,
+benchmark script and this README's text.
+
+**What I did:** set up the repo and GitHub, ran every command on my Mac , wrote all the brute
+force solutions, picked the benchmark problems, and wrote the one-line bug
+description for each case before running the tool. I also noticed problems
+Claude missed: a wrong `sol.cpp` in case 06 and leftover placeholder text in
+`meta.txt`. I also checked every step and suggested changes and ideas as required.
+
+**Mistakes made along the way** (found by running things, not assumed): a
+shell command that hung because of a missing terminator, a made-up example
+problem id that got copied into a file, a real submission briefly labelled
+synthetic, a `.gitignore` rule that silently skipped the `sample.out` files,
+and a brute force with an unproven pruning rule.
+
+**The tool itself uses no AI and makes no API calls.** The optional `--export`
+option only writes a text file. I tried that file in Claude.ai on one case
+(the bundled max-subarray example), not on any benchmark case, so I have no
+real evidence yet about how useful it is beyond that single try.
